@@ -573,16 +573,6 @@ import "../../styles/css/reset.css";
   function orderCard(order: Order): string {
     const total = getOrderTotal(order);
     const count = getOrderItemCount(order);
-    const thumbs = order.orderItems
-      .slice(0, 4)
-      .map((oi) => {
-        const src = oi.item.thumbnail?.sm || oi.item.thumbnail?.url || "";
-        return src
-          ? `<img src="${src}" alt="${oi.item.thumbnail?.altText || oi.item.name}" class="size-14 rounded-lg border object-cover" loading="lazy" />`
-          : `<div class="flex size-14 items-center justify-center rounded-lg border text-text/40"><div class="i-lucide-image size-6"></div></div>`;
-      })
-      .join("");
-
     return `
       <div class="rounded-lg border p-4">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -594,8 +584,7 @@ import "../../styles/css/reset.css";
           </div>
           <span class="text-sm text-text/60">شماره سفارش: ${order.id}</span>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div class="flex flex-wrap items-center gap-2">${thumbs}</div>
+        <div class="flex justify-end">
           <div class="flex flex-col items-start gap-1 sm:items-end">
             <span class="text-sm text-text/60">${count} کالا</span>
             <span class="font-medium">${formatPrice(total)} تومان</span>

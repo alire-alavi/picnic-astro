@@ -28,13 +28,6 @@ export const fetchProducts = async (
                     name
                     slug
                     price
-                    thumbnail {
-                        id
-                        url
-                        altText
-                        sm
-                        md
-                    }
                     categoryId
                     seo_title
                     seo_description
@@ -110,16 +103,6 @@ export const fetchProductBySlug = async (slug: string, token?: string): Promise<
                 seo_title
                 seo_description
                 seo_keywords
-                thumbnail {
-                    id
-                    url
-                    altText
-                }
-                sliderImages {
-                    id
-                    url
-                    altText
-                }
                 productPrices {
                     amount
                     currency { code isActive }

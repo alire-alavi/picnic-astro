@@ -62,31 +62,18 @@ const { products = [] } = Astro.props;
           </div>
         </div>
 
-        {products.map((product) => {
-          const dummyImage = "https://via.placeholder.com/400x400.png?text=Product";
-          return (
+        {products.map((product) => (
           <div class="swiper-slide">
             <a
               href={`/products/${product.slug}`}
               class="relative block overflow-hidden bg-muted"
             >
-              <div class="mb-4 bg-secondary p-2 lg:p-4">
-                <!-- Special Sale Percentage  -->
+              <div class="mb-1 px-2 pt-3 lg:px-4">
                 {product.discount && (
-                <div
-                  class="absolute right-2 top-0 rounded-b-full bg-warning px-1 py-1.5 text-center text-sm font-medium text-white md:text-base"
-                >
-                  {product.discount}
-                </div>
+                  <div class="mb-2 w-fit rounded-full bg-warning px-2 py-1 text-sm font-medium text-white">
+                    {product.discount}
+                  </div>
                 )}
-                <!-- Image -->
-                <img
-                  src={product.thumbnail?.url || dummyImage}
-                  alt={product.thumbnail?.alt || product.name}
-                  class="aspect-[1/1] rounded-xl object-cover"
-                />
-              </div>
-              <div class="mb-1 px-2 lg:px-4">
                 <p
                   class="line-clamp-2 h-10 text-sm xs:h-12 xs:text-base"
                 >
@@ -134,7 +121,7 @@ const { products = [] } = Astro.props;
               </div>
             </a>
           </div>
-        )})}
+        ))}
 
         <!-- Show more -->
         <div class="swiper-slide">

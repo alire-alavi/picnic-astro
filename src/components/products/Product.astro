@@ -7,7 +7,6 @@ interface Props {
 }
 
 const { product, showPrice = true } = Astro.props;
-const dummyImage = "https://via.placeholder.com/400x400.png?text=Product+Image";
 ---
 
 <!-- Product -->
@@ -18,24 +17,15 @@ const dummyImage = "https://via.placeholder.com/400x400.png?text=Product+Image";
     href={`/products/${product.slug}`}
     class="relative block overflow-hidden rounded-[calc(var(--product-card-radius)-1px)] bg-muted"
   >
-    <div class="mb-4 bg-secondary p-2 lg:p-4">
+    <div class="mb-1 px-2 pt-3 lg:px-4">
       <!-- Special Sale Percentage -->
       {
         product.discount && (
-          <div class="absolute right-2 top-0 rounded-b-full bg-warning px-1 py-1.5 text-center text-sm font-medium text-white md:text-base">
+          <div class="mb-2 w-fit rounded-full bg-warning px-1 py-1.5 text-center text-sm font-medium text-white md:text-base">
             {product.discount}
           </div>
         )
       }
-      <!-- Image -->
-      <img
-        src={product.thumbnail?.url || dummyImage}
-        alt={product.thumbnail?.alt || product.name}
-        loading="lazy"
-        class="aspect-[1/1] w-full rounded-xl object-cover"
-      />
-    </div>
-    <div class="mb-1 px-2 lg:px-4">
       <p class="line-clamp-2 h-10 text-sm xs:h-12 xs:text-base">
         {product.name}
       </p>

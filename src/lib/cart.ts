@@ -12,13 +12,6 @@ export interface CartItem {
     slug: string;
     price: string;
     seo_title?: string;
-    thumbnail?: {
-      id: string;
-      url: string;
-      altText?: string;
-      sm?: string;
-      md?: string;
-    };
   };
 }
 
@@ -53,13 +46,6 @@ const GET_CART_QUERY = `
           slug
           price
           seo_title
-          thumbnail {
-            id
-            url
-            altText
-            sm
-            md
-          }
         }
       }
     }
@@ -85,13 +71,6 @@ const ADD_TO_CART_MUTATION = `
           slug
           price
           seo_title
-          thumbnail {
-            id
-            url
-            altText
-            sm
-            md
-          }
         }
       }
     }
@@ -117,13 +96,6 @@ const REMOVE_FROM_CART_MUTATION = `
           slug
           price
           seo_title
-          thumbnail {
-            id
-            url
-            altText
-            sm
-            md
-          }
         }
       }
     }

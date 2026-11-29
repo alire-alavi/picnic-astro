@@ -42,25 +42,16 @@ const updateCartUI = (cart: Cart | null) => {
             `;
         } else {
             cartItemsContainer.innerHTML = cart.orderItems.map(item => {
-                const thumbnailUrl = item.item.thumbnail?.sm || item.item.thumbnail?.url || '/src/assets/images/product-1.webp';
-                const altText = item.item.thumbnail?.altText || item.item.name;
 
                 return `
                     <li class="flex gap-x-3 pb-5 pt-8">
-                        <div class="relative min-w-fit">
+                        <div class="min-w-fit">
                             <button
                                 data-remove-item="${item.item.id}"
-                                class="absolute -top-2 right-0 rounded-lg border bg-muted duration-200 hover:bg-background p-1"
+                                class="rounded-lg border bg-muted duration-200 hover:bg-background p-1"
                             >
                                 <span class="i-lucide-x h-4 w-4 text-warning"></span>
                             </button>
-                            <a href="/products/${item.item.slug}">
-                                <img
-                                    src="${thumbnailUrl}"
-                                    alt="${altText}"
-                                    class="h-20 w-20 rounded-lg object-cover"
-                                />
-                            </a>
                         </div>
                         <div class="flex w-full flex-col">
                             <a href="/products/${item.item.slug}" class="line-clamp-2 h-10">
