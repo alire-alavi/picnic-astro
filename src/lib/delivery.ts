@@ -1,5 +1,5 @@
 import { createClient } from "./graphql";
-import { currencyLabel } from "./cart";
+import { currencyLabel, formatPrice } from "./money";
 import type { DeliveryMarket, DeliveryMethod, DeliveryOption, SavedOrderDelivery } from "../types/delivery";
 
 export const deliveryLabels: Record<DeliveryMethod, string> = {
@@ -11,7 +11,7 @@ export const deliveryLabels: Record<DeliveryMethod, string> = {
 const number = new Intl.NumberFormat("fa-IR");
 
 export function formatDeliveryAmount(amount: string | number, currencyCode: string) {
-  return `${number.format(amount as number | `${number}`)} ${currencyLabel(currencyCode)}`;
+  return `${formatPrice(amount)} ${currencyLabel(currencyCode)}`;
 }
 
 export function deliveryCharge(option: DeliveryOption, currencyCode: string) {
@@ -31,7 +31,7 @@ const marketFields = `
   options { method charge amount minimumDays maximumDays pickupAddress }
 `;
 const savedFields = `
-  orderId addressId method currencyCode shippingAmount subtotal total minimumDays maximumDays destination
+  orderId addressId addressMatches method currencyCode shippingAmount subtotal total minimumDays maximumDays destination
 `;
 
 export async function getDeliveryMarket() {

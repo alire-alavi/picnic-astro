@@ -1,5 +1,6 @@
 import { createClient } from './graphql';
 import { getAccessToken } from './auth';
+export { currencyLabel, formatPrice } from './money';
 
 export interface CartItem {
   id: string;
@@ -184,14 +185,4 @@ export const getCartItemCount = (cart: Cart | null): number => {
   return cart.orderItems.reduce((total, item) => total + item.quantity, 0);
 };
 
-export const getCartTotal = (cart: Cart | null): number => {
-  return Number(cart?.itemsSubtotal ?? 0);
-};
-
-export const formatPrice = (price: number): string => {
-  return new Intl.NumberFormat('fa-IR').format(price);
-};
-
-export const currencyLabel = (code: string | null | undefined): string => {
-  return code === 'IRT' ? 'تومان' : code ?? '';
-};
+export const getCartTotal = (cart: Cart | null): string => cart?.itemsSubtotal ?? '0';

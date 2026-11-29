@@ -18,7 +18,7 @@ const updateCheckoutUI = (cart: Cart | null) => {
     if (!cart || cart.orderItems.length === 0) {
         if (cartListContainer) cartListContainer.classList.add('hidden');
         if (emptyCartContainer) emptyCartContainer.classList.remove('hidden');
-        updateTotals(0, 0, 0);
+        updateTotals('0');
         return;
     }
 
@@ -91,14 +91,10 @@ const updateCheckoutUI = (cart: Cart | null) => {
         attachEventHandlers();
     }
 
-    const subtotal = getCartTotal(cart);
-    const discount = 0;
-    const totalAmount = subtotal - discount;
-
-    updateTotals(subtotal, discount, totalAmount);
+    updateTotals(getCartTotal(cart));
 };
 
-const updateTotals = (subtotal: number, discount: number, total: number) => {
+const updateTotals = (subtotal: string) => {
     const subtotalElements = document.querySelectorAll('[data-cart-subtotal]');
     subtotalElements.forEach(el => {
         el.textContent = formatPrice(subtotal);
@@ -106,12 +102,12 @@ const updateTotals = (subtotal: number, discount: number, total: number) => {
 
     const discountElements = document.querySelectorAll('[data-cart-discount]');
     discountElements.forEach(el => {
-        el.textContent = formatPrice(discount);
+        el.textContent = formatPrice(0);
     });
 
     const totalElements = document.querySelectorAll('[data-cart-total]');
     totalElements.forEach(el => {
-        el.textContent = formatPrice(total);
+        el.textContent = formatPrice(subtotal);
     });
 
     const currency = currencyLabel(currentCart?.currencyCode);
@@ -121,7 +117,7 @@ const updateTotals = (subtotal: number, discount: number, total: number) => {
 
     const checkoutButtons = document.querySelectorAll('[data-checkout-button]');
     checkoutButtons.forEach(btn => {
-        if (total === 0) {
+        if (subtotal === '0') {
             btn.setAttribute('disabled', 'true');
             btn.classList.add('opacity-50', 'cursor-not-allowed');
         } else {

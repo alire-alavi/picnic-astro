@@ -33,6 +33,7 @@ type DeliveryMarket {
 type SavedOrderDelivery {
   orderId: ID!
   addressId: ID
+  addressMatches: Boolean!
   method: DeliveryMethod!
   currencyCode: String!
   shippingAmount: String

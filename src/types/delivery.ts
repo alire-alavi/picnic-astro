@@ -19,6 +19,7 @@ export interface DeliveryMarket {
 export interface SavedOrderDelivery {
   orderId: string;
   addressId: string | null;
+  addressMatches: boolean;
   method: DeliveryMethod;
   currencyCode: string;
   shippingAmount: string | null;

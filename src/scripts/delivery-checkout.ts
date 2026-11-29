@@ -12,8 +12,9 @@ import {
   getOrderDelivery,
   saveOrderDelivery,
 } from "../lib/delivery";
+import { addAmounts } from "../lib/money";
 import type { Address } from "../types/address";
-import type { DeliveryMethod, DeliveryOption } from "../types/delivery";
+import type { DeliveryMarket, DeliveryMethod, DeliveryOption } from "../types/delivery";
 
 const form = document.querySelector<HTMLFormElement>("[data-delivery-form]")!;
 const address = document.querySelector<HTMLSelectElement>("[data-delivery-address]")!;
@@ -35,6 +36,10 @@ function addressLabel({ country, state, city, street, zipCode }: Address) {
   return [country, state, city, street, zipCode].join("، ");
 }
 
+function sameMarket(left: DeliveryMarket, right: DeliveryMarket) {
+  return left.countryCode === right.countryCode && left.city === right.city && left.currencyCode === right.currencyCode;
+}
+
 async function setup() {
   const token = getAccessToken();
   if (!token) {
@@ -43,49 +48,55 @@ async function setup() {
   }
 
   try {
-    const [cart, addresses, market] = await Promise.all([getCart(), getAddresses(), getDeliveryMarket()]);
+    const [cart, addresses, launchMarket] = await Promise.all([
+      getCart(),
+      getAddresses(),
+      getDeliveryMarket().catch(() => null),
+    ]);
     if (!cart?.orderItems.length) {
       showStatus("سبد خریدی با کالا برای تحویل وجود ندارد.");
       return;
     }
-    if (!cart.currencyCode || cart.currencyCode !== market.currencyCode) {
+    if (!cart.currencyCode) {
       showStatus("ارسال با واحد پول سبد خرید امکان‌پذیر نیست.");
       return;
     }
     const currencyCode = cart.currencyCode;
+    const launchPickup = launchMarket?.currencyCode === currencyCode
+      ? launchMarket.options.filter(({ method }) => method === "PICKUP")
+      : [];
 
     const shippingAddresses = addresses.filter(({ type }) => type === "SHIPPING");
     for (const entry of shippingAddresses) {
       address.add(new Option(addressLabel(entry), entry.id));
     }
 
-    const cartSubtotal = cart.itemsSubtotal;
-    subtotal.textContent = formatDeliveryAmount(cartSubtotal, currencyCode);
-
+    let cartSubtotal = cart.itemsSubtotal;
     let saved = await getOrderDelivery(token, cart.id);
     let selected: DeliveryMethod | undefined = saved?.method;
     let choices: DeliveryOption[] = [];
+    let pickupAddressId: string | null = null;
     let requestVersion = 0;
 
     function updateSummary() {
       const option = choices.find(({ method }) => method === selected);
-      const selectedAddress = shippingAddresses.find(({ id }) => id === address.value);
-      const destination = option?.pickupAddress ?? (selectedAddress && addressLabel(selectedAddress));
       const selection = saved;
       const matchesSaved = selection && option &&
         selection.method === option.method &&
         selection.currencyCode === currencyCode &&
-        selection.addressId === (option.method === "PICKUP" ? null : address.value) &&
-        selection.destination === destination &&
+        selection.addressId === (option.method === "PICKUP" ? pickupAddressId : address.value) &&
+        selection.addressMatches &&
+        (option.method !== "PICKUP" || selection.destination === option.pickupAddress) &&
         selection.subtotal === cartSubtotal &&
         selection.shippingAmount === option.amount &&
         selection.minimumDays === option.minimumDays &&
         selection.maximumDays === option.maximumDays;
 
       save.disabled = !option || Boolean(matchesSaved);
+      subtotal.textContent = formatDeliveryAmount(cartSubtotal, currencyCode);
       cost.textContent = option ? deliveryCharge(option, currencyCode) : "—";
       total.textContent = option
-        ? formatDeliveryAmount(matchesSaved ? selection.total : Number(cartSubtotal) + Number(option.amount ?? 0), currencyCode)
+        ? formatDeliveryAmount(matchesSaved ? selection.total : addAmounts(cartSubtotal, option.amount ?? "0"), currencyCode)
         : "—";
       savedLabel.textContent = matchesSaved ? `ذخیره شد · ${selection.destination}` : "";
     }
@@ -112,7 +123,8 @@ async function setup() {
 
     async function loadQuote() {
       const version = ++requestVersion;
-      choices = market.options.filter(({ method }) => method === "PICKUP");
+      choices = launchPickup;
+      pickupAddressId = null;
       const entry = shippingAddresses.find(({ id }) => id === address.value);
       if (!entry) {
         renderChoices();
@@ -122,6 +134,7 @@ async function setup() {
 
       options.replaceChildren();
       save.disabled = true;
+      subtotal.textContent = formatDeliveryAmount(cartSubtotal, currencyCode);
       cost.textContent = "—";
       total.textContent = "—";
       savedLabel.textContent = "";
@@ -130,22 +143,28 @@ async function setup() {
         const quote = await getDeliveryQuote({ city: entry.city, country: entry.country }, currencyCode);
         if (version !== requestVersion) return;
         choices = quote.options;
+        const isLaunchMarket = launchMarket && sameMarket(launchMarket, quote);
+        if (!isLaunchMarket || (saved?.method === "PICKUP" && saved.addressId === entry.id)) {
+          pickupAddressId = entry.id;
+        }
         showStatus();
       } catch (error) {
         if (version !== requestVersion) return;
-        const unsupported = error instanceof ClientError && error.response.errors?.some(
-          ({ extensions }) => extensions?.code === "UNSUPPORTED_DELIVERY_DESTINATION",
-        );
-        showStatus(unsupported
-          ? `ارسال در حال حاضر فقط برای شهر ${market.city} امکان‌پذیر است.`
-          : "دریافت گزینه‌های ارسال امکان‌پذیر نبود. دوباره آدرس را انتخاب کنید.");
+        const code = error instanceof ClientError && error.response.errors?.[0]?.extensions?.code;
+        if (code === "UNSUPPORTED_DELIVERY_DESTINATION") {
+          showStatus("ارسال به این مقصد امکان‌پذیر نیست.");
+        } else if (code === "UNSUPPORTED_DELIVERY_CURRENCY") {
+          showStatus("ارسال به این آدرس با واحد پول سبد خرید امکان‌پذیر نیست.");
+        } else {
+          showStatus("دریافت گزینه‌های ارسال امکان‌پذیر نبود. دوباره آدرس را انتخاب کنید.");
+        }
       }
       renderChoices();
     }
 
     if (saved?.addressId && shippingAddresses.some(({ id }) => id === saved?.addressId)) {
       address.value = saved.addressId;
-    } else if (shippingAddresses.length === 1) {
+    } else if (shippingAddresses.length === 1 && saved?.method !== "PICKUP") {
       address.value = shippingAddresses[0].id;
     }
     form.hidden = false;
@@ -163,12 +182,24 @@ async function setup() {
       for (const radio of radios) radio.disabled = true;
       save.disabled = true;
       try {
-        saved = await saveOrderDelivery(token, {
+        const confirmed = await saveOrderDelivery(token, {
           orderId: cart.id,
-          addressId: selected === "PICKUP" ? undefined : address.value,
+          addressId: selected === "PICKUP" ? pickupAddressId ?? undefined : address.value,
           method: selected,
           currencyCode,
         });
+        saved = confirmed;
+        cartSubtotal = confirmed.subtotal;
+        choices = choices.map((option) => option.method === confirmed.method
+          ? {
+              ...option,
+              amount: confirmed.shippingAmount,
+              minimumDays: confirmed.minimumDays,
+              maximumDays: confirmed.maximumDays,
+              pickupAddress: confirmed.method === "PICKUP" ? confirmed.destination : null,
+            }
+          : option);
+        renderChoices();
         showStatus("شیوهٔ تحویل ذخیره شد.");
       } catch {
         showStatus("ذخیرهٔ شیوهٔ تحویل انجام نشد. سبد خرید و آدرس را بررسی کنید.");
