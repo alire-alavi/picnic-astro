@@ -1053,23 +1053,23 @@ import "../../styles/css/reset.css";
             <div class="line-clamp-1 text-sm text-text/95 xs:text-base">
               <div class="flex gap-1">
                 <div class="flex min-w-fit">
-                  <p>${addr.state},</p>
-                  <p>${addr.city}</p>
+                  <p><span data-address-field="state"></span>,</p>
+                  <p><span data-address-field="city"></span></p>
                 </div>
               </div>
               <div class="flex gap-1">
-                <p>${addr.street}</p>
-                <p>- کد پستی ${addr.zipCode}</p>
+                <p><span data-address-field="street"></span></p>
+                <p>- کد پستی <span data-address-field="zipCode"></span></p>
               </div>
             </div>
           </div>
           <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <p class="line-clamp-1 text-sm text-text/60">${addr.country}</p>
+            <p class="line-clamp-1 text-sm text-text/60"><span data-address-field="country"></span></p>
             <div class="grid w-full grid-cols-2 gap-2 sm:w-fit">
               <div>
                 <button
                   type="button"
-                  data-remove-address-id="${addr.id}"
+                  data-remove-address-id
                   class="inline-flex h-8 w-full items-center justify-center gap-x-2 whitespace-nowrap rounded-md bg-warning/10 px-3 text-sm font-medium text-warning ring-offset-background transition-colors hover:bg-warning/20 focus-visible:outline-none focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
                 >
                   <div class="i-material-symbols-wrong-location-outline-rounded size-5"></div>
@@ -1079,7 +1079,7 @@ import "../../styles/css/reset.css";
               <div>
                 <button
                   type="button"
-                  data-edit-address-id="${addr.id}"
+                  data-edit-address-id
                   class="inline-flex h-8 w-full items-center justify-center gap-x-2 whitespace-nowrap rounded-md bg-success/10 px-3 text-sm font-medium text-success ring-offset-background transition-colors hover:bg-success/20 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
                 >
                   <div class="i-material-symbols-edit-location-alt-outline-rounded size-5"></div>
@@ -1090,6 +1090,12 @@ import "../../styles/css/reset.css";
           </div>
         </div>
       `;
+      const fields = { state: addr.state, city: addr.city, street: addr.street, zipCode: addr.zipCode, country: addr.country };
+      for (const [field, value] of Object.entries(fields)) {
+        li.querySelector(`[data-address-field="${field}"]`)!.textContent = value;
+      }
+      li.querySelector<HTMLButtonElement>("[data-remove-address-id]")!.dataset.removeAddressId = addr.id;
+      li.querySelector<HTMLButtonElement>("[data-edit-address-id]")!.dataset.editAddressId = addr.id;
       list.appendChild(li);
     });
   }

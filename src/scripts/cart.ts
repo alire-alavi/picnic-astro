@@ -72,7 +72,7 @@ const updateCartUI = (cart: Cart | null) => {
                                     <span class="font-bold">${item.quantity}</span>
                                 </div>
                                 <div class="flex items-center gap-1 text-primary">
-                                    <span class="font-bold">${formatPrice(parseFloat(item.price))}</span>
+                                    <span class="font-bold">${formatPrice(item.price)}</span>
                                     <span class="text-xs" data-mini-cart-currency></span>
                                 </div>
                             </div>
@@ -90,7 +90,7 @@ const updateCartUI = (cart: Cart | null) => {
 };
 
 const attachRemoveHandlers = () => {
-    const removeButtons = document.querySelectorAll('[data-remove-item]');
+    const removeButtons = document.querySelectorAll('[data-cart-items] [data-remove-item]');
     removeButtons.forEach(button => {
         button.addEventListener('click', async (e) => {
             e.preventDefault();

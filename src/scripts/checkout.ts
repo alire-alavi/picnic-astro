@@ -1,3 +1,4 @@
+import { multiplyAmount } from '../lib/money';
 import { currencyLabel, getCart, addToCart, removeFromCart, getCartItemCount, getCartTotal, formatPrice, type Cart } from '../lib/cart';
 
 let currentCart: Cart | null = null;
@@ -29,8 +30,7 @@ const updateCheckoutUI = (cart: Cart | null) => {
         cartListContainer.innerHTML = cart.orderItems.map(item => {
             const thumbnailUrl = item.item.thumbnail?.md || item.item.thumbnail?.sm || item.item.thumbnail?.url || '/src/assets/images/product-1.webp';
             const altText = item.item.thumbnail?.altText || item.item.name;
-            const itemPrice = parseFloat(item.price);
-            const itemTotal = itemPrice * item.quantity;
+            const itemTotal = multiplyAmount(item.price, item.quantity);
 
             return `
                 <li>
@@ -128,7 +128,7 @@ const updateTotals = (subtotal: string) => {
 };
 
 const attachEventHandlers = () => {
-    const removeButtons = document.querySelectorAll('[data-remove-item]');
+    const removeButtons = document.querySelectorAll('[data-checkout-items] [data-remove-item]');
     removeButtons.forEach(button => {
         button.addEventListener('click', async (e) => {
             e.preventDefault();
@@ -188,7 +188,10 @@ const attachEventHandlers = () => {
         });
     });
 
-    const clearCartButton = document.querySelector('[data-clear-cart]');
+};
+
+const bindClearCart = () => {
+    const clearCartButton = document.querySelector<HTMLButtonElement>('[data-clear-cart]');
     if (clearCartButton) {
         clearCartButton.addEventListener('click', async (e) => {
             e.preventDefault();
@@ -199,6 +202,7 @@ const attachEventHandlers = () => {
                 return;
             }
 
+            clearCartButton.disabled = true;
             try {
                 for (const item of currentCart.orderItems) {
                     await removeFromCart(item.item.id);
@@ -208,6 +212,8 @@ const attachEventHandlers = () => {
             } catch (error) {
                 console.error('Failed to clear cart:', error);
                 showNotification('خطا در خالی کردن سبد خرید', 'error');
+            } finally {
+                clearCartButton.disabled = false;
             }
         });
     }
@@ -246,5 +252,8 @@ export const refreshCheckout = async () => {
 };
 
 if (typeof window !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', refreshCheckout);
+    document.addEventListener('DOMContentLoaded', () => {
+        bindClearCart();
+        void refreshCheckout();
+    });
 }

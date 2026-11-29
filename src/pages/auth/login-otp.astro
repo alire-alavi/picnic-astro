@@ -312,6 +312,7 @@ import Auth from "../../layouts/Auth.astro";
     </div>
 
     <script>
+        import { apiUrl } from "../../lib/graphql";
         let countdownMinutes = 1;
         let countdownSeconds = 30;
         let countdownInterval: ReturnType<typeof setInterval>;
@@ -336,7 +337,7 @@ import Auth from "../../layouts/Auth.astro";
         const sendOTP = async () => {
             try {
                 const response = await fetch(
-                    "http://localhost:3000/auth/send-otp",
+                    apiUrl("/auth/send-otp"),
                     {
                         method: "POST",
                         headers: {
@@ -372,7 +373,7 @@ import Auth from "../../layouts/Auth.astro";
             try {
                 clearError();
                 const response = await fetch(
-                    "http://localhost:3000/auth/validate-otp",
+                    apiUrl("/auth/validate-otp"),
                     {
                         method: "POST",
                         headers: {
