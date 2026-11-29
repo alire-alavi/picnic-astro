@@ -1,4 +1,3 @@
-import { multiplyAmount } from '../lib/money';
 import { currencyLabel, getCart, addToCart, removeFromCart, getCartItemCount, getCartTotal, formatPrice, type Cart } from '../lib/cart';
 
 let currentCart: Cart | null = null;
@@ -30,7 +29,6 @@ const updateCheckoutUI = (cart: Cart | null) => {
         cartListContainer.innerHTML = cart.orderItems.map(item => {
             const thumbnailUrl = item.item.thumbnail?.md || item.item.thumbnail?.sm || item.item.thumbnail?.url || '/src/assets/images/product-1.webp';
             const altText = item.item.thumbnail?.altText || item.item.name;
-            const itemTotal = multiplyAmount(item.price, item.quantity);
 
             return `
                 <li>
@@ -79,7 +77,7 @@ const updateCheckoutUI = (cart: Cart | null) => {
                                 </div>
                             </div>
                             <div class="flex items-center gap-2 text-primary xs:col-span-2 sm:col-span-3 lg:text-lg xl:col-span-5">
-                                <span class="font-bold">${formatPrice(itemTotal)}</span>
+                                <span class="font-bold">${formatPrice(item.lineTotal)}</span>
                                 <span class="text-sm lg:text-base" data-cart-currency></span>
                             </div>
                         </div>

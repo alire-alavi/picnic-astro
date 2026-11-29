@@ -212,6 +212,7 @@ type OrderItem {
   item: Product!
   quantity: Float!
   price: Float!
+  lineTotal: String!
 }
 
 type Order {

@@ -5,7 +5,7 @@ export { currencyLabel, formatPrice } from './money';
 export interface CartItem {
   id: string;
   quantity: number;
-  price: string;
+  lineTotal: string;
   item: {
     id: string;
     name: string;
@@ -46,7 +46,7 @@ const GET_CART_QUERY = `
       orderItems {
         id
         quantity
-        price
+        lineTotal
         item {
           id
           name
@@ -78,7 +78,7 @@ const ADD_TO_CART_MUTATION = `
       orderItems {
         id
         quantity
-        price
+        lineTotal
         item {
           id
           name
@@ -110,7 +110,7 @@ const REMOVE_FROM_CART_MUTATION = `
       orderItems {
         id
         quantity
-        price
+        lineTotal
         item {
           id
           name
