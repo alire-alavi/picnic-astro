@@ -1,14 +1,5 @@
 import type { DeliveryMarket } from "./delivery";
 
-export type Image = {
-    id?: string,
-    url: string,
-    sm?: string,
-    md?: string,
-    alt?: string,
-    altText?: string,
-}
-
 export type Product = {
     id: string,
     name: string,
@@ -20,8 +11,6 @@ export type Product = {
     seo_keywords: string,
     createdAt: string,
     updatedAt: string,
-    thumbnail?: Image,
-    sliderImages?: Image[],
     discountPrice?: string,
     discount?: string,
     startDate?: string,

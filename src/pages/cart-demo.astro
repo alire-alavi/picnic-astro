@@ -9,21 +9,18 @@ const sampleProducts = [
         id: "product-uuid-1",
         name: "کفش نایک ایرمکس",
         price: "2,500,000",
-        image: "/src/assets/images/product-1.webp",
         inStock: true,
     },
     {
         id: "product-uuid-2",
         name: "کفش آدیداس اورجینال",
         price: "1,800,000",
-        image: "/src/assets/images/product-2.webp",
         inStock: true,
     },
     {
         id: "product-uuid-3",
         name: "کفش نیوبالانس 574",
         price: "3,200,000",
-        image: "/src/assets/images/product-3.webp",
         inStock: false,
     },
 ];
@@ -47,11 +44,6 @@ const sampleProducts = [
             {
                 sampleProducts.map((product) => (
                     <div class="border rounded-lg p-4 bg-muted">
-                        <img
-                            src={product.image}
-                            alt={product.name}
-                            class="w-full h-64 object-cover rounded-lg mb-4"
-                        />
                         <h3 class="text-xl font-semibold mb-2">
                             {product.name}
                         </h3>

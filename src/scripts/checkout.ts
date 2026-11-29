@@ -27,29 +27,20 @@ const updateCheckoutUI = (cart: Cart | null) => {
 
     if (cartListContainer) {
         cartListContainer.innerHTML = cart.orderItems.map(item => {
-            const thumbnailUrl = item.item.thumbnail?.md || item.item.thumbnail?.sm || item.item.thumbnail?.url || '/src/assets/images/product-1.webp';
-            const altText = item.item.thumbnail?.altText || item.item.name;
 
             return `
                 <li>
                     <div class="px-4 py-4 sm:py-6">
                         <div class="grid grid-cols-2 items-center justify-start gap-2 xs:grid-cols-3 xs:gap-6 sm:grid-cols-4 xl:grid-cols-6">
-                            <div class="relative row-span-2 min-w-fit xs:mx-auto">
-                                <a href="/products/${item.item.slug}">
-                                    <img
-                                        src="${thumbnailUrl}"
-                                        alt="${altText}"
-                                        class="h-25 w-25 rounded-lg object-cover sm:h-28 sm:w-28"
-                                    />
-                                </a>
+                            <div class="flex items-center xs:justify-center">
                                 <button
                                     data-remove-item="${item.item.id}"
-                                    class="absolute -top-2 right-0 rounded-lg border bg-muted duration-200 hover:bg-background"
+                                    class="rounded-lg border bg-muted duration-200 hover:bg-background"
                                 >
                                     <div class="i-lucide-trash m-2 h-5 w-5 text-warning"></div>
                                 </button>
                             </div>
-                            <div class="row-span-2 space-y-4 xs:col-span-2 sm:col-span-3 xl:col-span-5">
+                            <div class="min-w-0 xs:col-span-2 sm:col-span-3 xl:col-span-5">
                                 <a
                                     href="/products/${item.item.slug}"
                                     class="line-clamp-2 text-sm xs:text-base"

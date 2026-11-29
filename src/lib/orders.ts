@@ -10,13 +10,6 @@ export interface OrderItem {
     name: string;
     slug: string;
     price: string;
-    thumbnail?: {
-      id: string;
-      url: string;
-      altText?: string;
-      sm?: string;
-      md?: string;
-    };
   };
 }
 
@@ -46,13 +39,6 @@ const GET_ORDERS_QUERY = `
           name
           slug
           price
-          thumbnail {
-            id
-            url
-            altText
-            sm
-            md
-          }
         }
       }
     }
