@@ -1,0 +1,51 @@
+<nav aria-label="نوع سبد خرید" class="mb-4 flex flex-wrap gap-2">
+    <a href="/cart" data-cart-mode="RETAIL" class="rounded-lg border bg-muted px-4 py-2 aria-[current=page]:border-primary aria-[current=page]:text-primary">
+        خرده‌فروشی
+    </a>
+    <a href="/cart?mode=wholesale" data-cart-mode="WHOLESALE" class="rounded-lg border bg-muted px-4 py-2 aria-[current=page]:border-primary aria-[current=page]:text-primary">
+        عمده‌فروشی
+    </a>
+</nav>
+<section data-cart-conflict hidden aria-labelledby="cart-conflict-title" class="mb-4 space-y-3 rounded-lg border bg-muted p-4">
+    <h2 id="cart-conflict-title" class="font-medium">یک سبد مهمان و یک سبد در حساب شما وجود دارد.</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+            <h3 class="text-sm font-medium">سبد حساب</h3>
+            <ul data-account-cart-summary class="text-sm text-text/80"></ul>
+        </div>
+        <div>
+            <h3 class="text-sm font-medium">سبد مهمان</h3>
+            <ul data-guest-cart-summary class="text-sm text-text/80"></ul>
+        </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <button type="button" data-guest-choice="KEEP_ACCOUNT" class="rounded-lg border px-3 py-2 disabled:opacity-50">نگه‌داشتن سبد حساب</button>
+        <button type="button" data-guest-choice="USE_GUEST" class="rounded-lg border px-3 py-2 disabled:opacity-50">استفاده از سبد مهمان</button>
+        <button type="button" data-guest-choice="MERGE" class="btn-primary rounded-lg px-3 py-2 disabled:opacity-50">ادغام سبدها</button>
+    </div>
+    <p data-merge-currency-warning hidden class="text-sm text-warning">برای ادغام، واحد پول دو سبد باید یکسان باشد.</p>
+</section>
+<p class="mb-3 hidden rounded-lg bg-muted px-4 py-3 text-sm" data-cart-status role="status"></p>
+
+<template data-cart-row>
+    <li class="space-y-2 p-4">
+        <div class="flex flex-wrap items-center gap-4">
+            <a data-line-link class="flex flex-1 items-center gap-3 text-sm hover:text-primary">
+                <span data-line-name></span>
+            </a>
+            <form data-line-quantity-form class="flex items-end gap-2">
+                <label class="grid gap-1 text-sm">
+                    <span data-quantity-label>تعداد</span>
+                    <input name="quantity" type="number" min="1" max="2147483647" class="h-9 w-20 rounded-lg border bg-background px-2" required />
+                </label>
+                <button type="submit" class="h-9 rounded-lg border px-3 text-sm disabled:opacity-50">به‌روزرسانی</button>
+            </form>
+            <button type="button" data-line-remove class="icon-btn h-9 w-9 text-warning disabled:opacity-50" aria-label="حذف از سبد خرید">
+                <span class="i-lucide-trash size-5" aria-hidden="true"></span>
+            </button>
+            <strong class="text-sm text-primary" data-line-total></strong>
+        </div>
+        <p data-line-issue class="text-sm text-warning" hidden></p>
+        <button type="button" data-line-accept-price class="rounded-lg border px-3 py-2 text-sm disabled:opacity-50" hidden>تأیید قیمت جدید</button>
+    </li>
+</template>

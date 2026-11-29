@@ -313,6 +313,8 @@ import Auth from "../../layouts/Auth.astro";
 
     <script>
         import { apiUrl } from "../../lib/graphql";
+        import { setAccessToken } from "../../lib/auth";
+        import { cartAfterSignIn } from "../../lib/cart";
         let countdownMinutes = 1;
         let countdownSeconds = 30;
         let countdownInterval: ReturnType<typeof setInterval>;
@@ -394,14 +396,14 @@ import Auth from "../../layouts/Auth.astro";
                 }
 
                 if (data.accessToken) {
-                    localStorage.setItem("accessToken", data.accessToken);
+                    setAccessToken(data.accessToken);
                     localStorage.setItem("user", JSON.stringify(data.user));
 
                     sessionStorage.removeItem("emailOrPhone");
                     sessionStorage.removeItem("userId");
                     sessionStorage.removeItem("challengeToken");
 
-                    window.location.href = "/";
+                    window.location.href = cartAfterSignIn();
                 } else {
                     showError("کد تایید نامعتبر است");
                 }
