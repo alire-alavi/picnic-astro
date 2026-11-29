@@ -273,6 +273,8 @@ import Auth from "../../layouts/Auth.astro";
     </div>
     <script>
         import { apiUrl } from "../../lib/graphql";
+        import { setAccessToken } from "../../lib/auth";
+        import { cartAfterSignIn } from "../../lib/cart";
         const form = document.getElementById("login-form") as HTMLFormElement;
         const errorMessage = document.getElementById("error-message");
 
@@ -339,14 +341,14 @@ import Auth from "../../layouts/Auth.astro";
                     }
 
                     if (data.accessToken) {
-                        localStorage.setItem("accessToken", data.accessToken);
+                        setAccessToken(data.accessToken);
                         localStorage.setItem("user", JSON.stringify(data.user));
 
                         sessionStorage.removeItem("emailOrPhone");
                         sessionStorage.removeItem("userId");
                         sessionStorage.removeItem("challengeToken");
 
-                        window.location.href = "/";
+                        window.location.href = cartAfterSignIn();
                     } else {
                         showError("ایمیل یا رمز عبور اشتباه است");
                     }

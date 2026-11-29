@@ -213,11 +213,16 @@ type OrderItem {
   quantity: Float!
   price: Float!
   lineTotal: String!
+  unitPrice: String!
+  variantId: ID
+  variantName: String
+  currencyCode: String
 }
 
 type Order {
   id: ID!
   user: User!
+  cartMode: SellingMode!
   orderStatus: UpdateOrderStatus!
   shippingMethod: UpdateShippingMethod
   channelId: String
@@ -280,6 +285,66 @@ type SendOtpResponse {
   error: String
 }
 
+type ProcurementTool {
+  id: ID!
+  name: String!
+  scopes: [ProcurementScope!]!
+  createdAt: DateTime!
+  expiresAt: DateTime!
+  revokedAt: DateTime
+}
+
+enum ProcurementScope {
+  CART_READ
+  CART_WRITE
+  CHECKOUT_DELIVERY
+}
+
+type ProcurementGrant {
+  tool: ProcurementTool!
+
+  """Bearer token shown only when access is granted."""
+  token: String!
+}
+
+type ProcurementActivity {
+  id: ID!
+  tool: ProcurementTool!
+  action: ProcurementAction!
+  orderId: ID!
+  createdAt: DateTime!
+}
+
+enum ProcurementAction {
+  ADD_CART_ITEM
+  REMOVE_CART_ITEM
+  SET_ORDER_DELIVERY
+}
+
+type CartIssue {
+  lineId: ID!
+  code: CartProblem!
+  minimumQuantity: Int
+  currentUnitPrice: String
+}
+
+enum CartProblem {
+  UNAVAILABLE
+  WHOLESALE_MINIMUM
+  OUT_OF_STOCK
+  CURRENCY_UNAVAILABLE
+  PRICE_CHANGED
+}
+
+type ShoppingCart {
+  id: ID!
+  mode: SellingMode!
+  currencyCode: String
+  itemsSubtotal: String!
+  orderItems: [OrderItem!]!
+  issues: [CartIssue!]!
+}
+
 type Category {
   id: ID!
   name: String!
@@ -303,6 +368,14 @@ type Query {
   """Get current authenticated user information"""
   me: User!
   orders(status: UpdateOrderStatus): [Order!]!
+  cart(
+    mode: SellingMode!
+
+    """The guest credential used to create the cart."""
+    guestToken: String
+  ): ShoppingCart
+  procurementTools: [ProcurementTool!]!
+  procurementActivity(buyerId: ID, before: DateTime): [ProcurementActivity!]!
   categories: [Category!]!
   category(id: String!): Category!
   channels: [Channel!]!
@@ -356,6 +429,10 @@ type Mutation {
   addItemToCart(input: AddItemToCartInput!): Order!
   removeItemFromCart(input: RemoveItemFromCartInput!): Order!
   updateOrder(input: UpdateOrderInput!): Order!
+  setCartVariant(input: SetCartVariantInput!): ShoppingCart!
+  resolveGuestCart(input: ResolveGuestCartInput!): ShoppingCart
+  grantProcurementTool(name: String!, scopes: [ProcurementScope!]!): ProcurementGrant!
+  revokeProcurementTool(id: ID!): ProcurementTool!
   createCategory(input: CreateCategoryInput!): Category!
   updateCategory(id: String!, input: UpdateCategoryInput!): Category!
   deleteCategory(id: String!): Category!
@@ -447,6 +524,42 @@ input UpdateOrderInput {
   orderStatus: UpdateOrderStatus
   shippingMethod: UpdateShippingMethod
   channelId: String
+}
+
+input SetCartVariantInput {
+  mode: SellingMode!
+  variantId: ID!
+  currencyCode: String!
+
+  """Set the quantity. Zero removes the variant."""
+  quantity: Int!
+
+  """Add the quantity to the existing line."""
+  increment: Boolean! = false
+
+  """Confirm the currently offered unit price as returned by the cart."""
+  expectedUnitPrice: String
+
+  """
+  Guest credential generated from 32 cryptographically random bytes in base64url.
+  """
+  guestToken: String
+}
+
+input ResolveGuestCartInput {
+  mode: SellingMode!
+
+  """The guest credential used to create the cart."""
+  guestToken: String!
+
+  """Required if the account already has items in this mode."""
+  choice: GuestCartChoice
+}
+
+enum GuestCartChoice {
+  KEEP_ACCOUNT
+  USE_GUEST
+  MERGE
 }
 
 input CreateCategoryInput {

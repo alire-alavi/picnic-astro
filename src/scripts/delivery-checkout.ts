@@ -1,7 +1,7 @@
 import { ClientError } from "graphql-request";
 import { getAddresses } from "../lib/address";
 import { getAccessToken } from "../lib/auth";
-import { getCart } from "../lib/cart";
+import { cartHref, cartSignIn, getCart, getGuestToken, routeCartMode } from "../lib/cart";
 import {
   deliveryCharge,
   deliveryEstimate,
@@ -41,20 +41,33 @@ function sameMarket(left: DeliveryMarket, right: DeliveryMarket) {
 }
 
 async function setup() {
+  const mode = routeCartMode();
+  const cartLink = document.querySelector<HTMLAnchorElement>("[data-delivery-cart-link]")!;
+  cartLink.href = cartHref(mode);
   const token = getAccessToken();
   if (!token) {
-    window.location.assign("/auth");
+    cartSignIn(mode);
     return;
   }
 
   try {
+    const guest = getGuestToken(mode) ? await getCart(mode, true) : null;
+    if (guest?.orderItems.length) {
+      showStatus("پیش از ادامه، سبد مهمان خود را بررسی کنید.");
+      return;
+    }
+
     const [cart, addresses, launchMarket] = await Promise.all([
-      getCart(),
+      getCart(mode),
       getAddresses(),
       getDeliveryMarket().catch(() => null),
     ]);
     if (!cart?.orderItems.length) {
       showStatus("سبد خریدی با کالا برای تحویل وجود ندارد.");
+      return;
+    }
+    if (cart.issues.length) {
+      showStatus("پیش از ادامه، تغییرات سبد خرید را بررسی کنید.");
       return;
     }
     if (!cart.currencyCode) {

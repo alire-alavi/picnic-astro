@@ -1,0 +1,75 @@
+---
+import { currencyLabel, formatPrice } from "../../lib/money";
+import type { CartMode } from "../../lib/cart";
+import type { CatalogPrice } from "../../types/product";
+
+interface Props {
+    mode: CartMode;
+    variant: { id: string; name: string; prices: CatalogPrice[] };
+    minimum: number;
+    available: boolean;
+}
+
+const { mode, variant, minimum, available } = Astro.props;
+const currency = variant.prices.find(({ currencyCode }) => currencyCode === "IRT") ?? variant.prices[0];
+---
+
+<form class="flex flex-wrap items-end gap-2 [&[hidden]]:hidden" hidden={!available} data-add-variant-cart data-variant={variant.id} data-mode={mode} aria-label={variant.name}>
+    <label class="grid gap-1">
+        <span>{mode === "WHOLESALE" ? "تعداد بسته" : "تعداد"}</span>
+        <input type="number" name="quantity" min={minimum} max="2147483647" value={minimum} required class="h-10 w-24 rounded-lg border bg-background px-2" />
+    </label>
+    {variant.prices.length > 1 ? (
+        <label class="grid gap-1">
+            <span>واحد پول</span>
+            <select name="currency" class="h-10 rounded-lg border bg-background px-2">
+                {variant.prices.map(({ amount, currencyCode }) => (
+                    <option value={currencyCode} selected={currencyCode === currency.currencyCode}>
+                        {formatPrice(amount)} {currencyLabel(currencyCode)}
+                    </option>
+                ))}
+            </select>
+        </label>
+    ) : <input type="hidden" name="currency" value={currency.currencyCode} />}
+    <button type="submit" class="btn-primary flex h-10 items-center gap-2 rounded-lg px-4 disabled:opacity-50">
+        <span class="i-lucide-shopping-cart size-5" aria-hidden="true"></span>
+        افزودن به سبد خرید
+    </button>
+    <div class="basis-full">
+        <p data-add-variant-status role="status"></p>
+        <a data-added-cart href={mode === "WHOLESALE" ? "/cart?mode=wholesale" : "/cart"} class="text-primary underline" hidden>مشاهدهٔ سبد خرید</a>
+    </div>
+</form>
+
+<script>
+    import { cartErrorMessage, setCartVariant, type CartMode } from "../../lib/cart";
+
+    for (const form of document.querySelectorAll<HTMLFormElement>("[data-add-variant-cart]")) {
+        const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+        const status = form.querySelector<HTMLElement>("[data-add-variant-status]")!;
+        const cartLink = form.querySelector<HTMLAnchorElement>("[data-added-cart]")!;
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const data = new FormData(form);
+            button.disabled = true;
+            status.textContent = "";
+            cartLink.hidden = true;
+            try {
+                await setCartVariant({
+                    mode: form.dataset.mode as CartMode,
+                    variantId: form.dataset.variant!,
+                    quantity: Number(data.get("quantity")),
+                    currencyCode: String(data.get("currency")),
+                    increment: true,
+                });
+                status.textContent = "به سبد خرید اضافه شد.";
+                cartLink.hidden = false;
+            } catch (error) {
+                status.textContent = cartErrorMessage(error);
+            } finally {
+                button.disabled = false;
+            }
+        });
+    }
+</script>

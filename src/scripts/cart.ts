@@ -1,149 +1,95 @@
-import { currencyLabel, getCart, getCartItemCount, getCartTotal, formatPrice, removeFromCart, type Cart } from '../lib/cart';
+import {
+    cartHref,
+    cartModeLabels,
+    cartModes,
+    changeCartItem,
+    currencyLabel,
+    formatPrice,
+    getCart,
+    getCartItemCount,
+    onCartChange,
+    preferredCartMode,
+    routeCartMode,
+    type Cart,
+    type CartItem,
+    type CartMode,
+} from '../lib/cart';
 
-let currentCart: Cart | null = null;
+let loadVersion = 0;
 
-const updateCartUI = (cart: Cart | null) => {
-    currentCart = cart;
-    const itemCount = getCartItemCount(cart);
-    const total = getCartTotal(cart);
-
-    const badges = document.querySelectorAll('[data-cart-badge]');
-    badges.forEach(badge => {
-        badge.textContent = itemCount.toString();
-        if (itemCount === 0) {
-            badge.classList.add('hidden');
-        } else {
-            badge.classList.remove('hidden');
+function renderItem(cart: Cart, item: CartItem, template: HTMLTemplateElement) {
+    const row = template.content.cloneNode(true) as DocumentFragment;
+    const link = row.querySelector<HTMLAnchorElement>('[data-mini-cart-product]')!;
+    link.href = `/products/${encodeURIComponent(item.item.slug)}`;
+    link.textContent = item.variantName ? `${item.item.name} — ${item.variantName}` : item.item.name;
+    row.querySelector('[data-mini-cart-line-total]')!.textContent = `${formatPrice(item.lineTotal)} ${currencyLabel(cart.currencyCode)}`;
+    row.querySelector('[data-mini-cart-quantity]')!.textContent = formatPrice(item.quantity);
+    const remove = row.querySelector<HTMLButtonElement>('[data-mini-cart-remove]')!;
+    remove.addEventListener('click', async () => {
+        remove.disabled = true;
+        try {
+            await changeCartItem(cart, item, 0);
+            if (location.pathname.startsWith('/cart') || location.pathname.startsWith('/checkout')) location.reload();
+        } catch {
+            remove.disabled = false;
+            const status = document.querySelector('[data-mini-cart-status]');
+            if (status) status.textContent = 'حذف کالا انجام نشد. دوباره تلاش کنید.';
         }
     });
+    return row;
+}
 
-    const itemCountElements = document.querySelectorAll('[data-cart-count]');
-    itemCountElements.forEach(el => {
-        el.textContent = `${itemCount} مورد`;
-    });
-
-    const totalElements = document.querySelectorAll('[data-mini-cart-amount]');
-    totalElements.forEach(el => {
-        el.textContent = formatPrice(total);
-    });
-    const currency = currencyLabel(cart?.currencyCode);
-    document.querySelectorAll('[data-mini-cart-currency]').forEach(el => {
-        el.textContent = currency;
-    });
-
-    const cartItemsContainer = document.querySelector('[data-cart-items]');
-    if (cartItemsContainer && cart?.orderItems) {
-        if (cart.orderItems.length === 0) {
-            cartItemsContainer.innerHTML = `
-                <div class="flex flex-col items-center justify-center py-8 text-text/60">
-                    <div class="i-lucide-shopping-cart h-16 w-16 mb-4"></div>
-                    <p>سبد خرید شما خالی است</p>
-                </div>
-            `;
-        } else {
-            cartItemsContainer.innerHTML = cart.orderItems.map(item => {
-
-                return `
-                    <li class="flex gap-x-3 pb-5 pt-8">
-                        <div class="min-w-fit">
-                            <button
-                                data-remove-item="${item.item.id}"
-                                class="rounded-lg border bg-muted duration-200 hover:bg-background p-1"
-                            >
-                                <span class="i-lucide-x h-4 w-4 text-warning"></span>
-                            </button>
-                        </div>
-                        <div class="flex w-full flex-col">
-                            <a href="/products/${item.item.slug}" class="line-clamp-2 h-10">
-                                ${item.item.name}
-                            </a>
-                            <div class="flex items-center justify-between pt-3 text-text/80">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-sm">تعداد:</span>
-                                    <span class="font-bold">${item.quantity}</span>
-                                </div>
-                                <div class="flex items-center gap-1 text-primary">
-                                    <span class="font-bold">${formatPrice(item.lineTotal)}</span>
-                                    <span class="text-xs" data-mini-cart-currency></span>
-                                </div>
-                            </div>
-                        </div>
-                    </li>
-                `;
-            }).join('');
-            cartItemsContainer.querySelectorAll('[data-mini-cart-currency]').forEach(el => {
-                el.textContent = currency;
-            });
-
-            attachRemoveHandlers();
-        }
+function updateCartUI(cart: Cart | null, mode: CartMode, totalCount: number) {
+    for (const badge of document.querySelectorAll('[data-cart-badge]')) {
+        badge.textContent = formatPrice(totalCount);
+        badge.classList.toggle('hidden', totalCount === 0);
     }
-};
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-cart-link]')) link.href = cartHref(mode);
 
-const attachRemoveHandlers = () => {
-    const removeButtons = document.querySelectorAll('[data-cart-items] [data-remove-item]');
-    removeButtons.forEach(button => {
-        button.addEventListener('click', async (e) => {
-            e.preventDefault();
-            const productId = (button as HTMLElement).getAttribute('data-remove-item');
-            if (!productId) return;
+    const status = document.querySelector('[data-mini-cart-status]');
+    if (status) status.textContent = '';
+    const count = document.querySelector('[data-cart-count]');
+    if (count) count.textContent = `${cartModeLabels[mode]} · ${formatPrice(getCartItemCount(cart))} مورد`;
+    const amount = document.querySelector('[data-mini-cart-amount]');
+    if (amount) amount.textContent = formatPrice(cart?.itemsSubtotal ?? '0');
+    const currency = document.querySelector('[data-mini-cart-currency]');
+    if (currency) currency.textContent = currencyLabel(cart?.currencyCode);
 
-            try {
-                await removeFromCart(productId);
-                await refreshCart();
-                showNotification('محصول از سبد خرید حذف شد', 'success');
-            } catch (error) {
-                console.error('Failed to remove item from cart:', error);
-                showNotification('خطا در حذف محصول از سبد خرید', 'error');
-            }
-        });
-    });
-};
-
-const showNotification = (message: string, type: 'success' | 'error') => {
-    const notification = document.createElement('div');
-    notification.className = `fixed top-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg ${type === 'success' ? 'bg-success text-white' : 'bg-warning text-white'
-        } transition-all duration-300`;
-    notification.textContent = message;
-
-    document.body.appendChild(notification);
-
-    setTimeout(() => {
-        notification.style.opacity = '0';
-        setTimeout(() => {
-            document.body.removeChild(notification);
-        }, 300);
-    }, 3000);
-};
-
-export const initializeCart = async () => {
-    const token = localStorage.getItem('accessToken');
-    if (!token) {
-        updateCartUI(null);
-        return;
+    const list = document.querySelector('[data-cart-items]');
+    const template = document.querySelector<HTMLTemplateElement>('[data-mini-cart-row]');
+    if (!list || !template) return;
+    if (cart?.orderItems.length) {
+        list.replaceChildren(...cart.orderItems.map((item) => renderItem(cart, item, template)));
+    } else {
+        const empty = document.createElement('li');
+        empty.className = 'py-5 text-center text-text/60';
+        empty.textContent = 'این سبد خرید خالی است.';
+        list.replaceChildren(empty);
     }
+}
 
+export async function refreshCart() {
+    if (!document.querySelector('[data-cart-items]')) return;
+    const version = ++loadVersion;
+    const onCartPage = /^\/(cart|checkout)(\/|$)/.test(location.pathname);
+    const mode = onCartPage ? routeCartMode() : preferredCartMode();
     try {
-        const cart = await getCart();
-        updateCartUI(cart);
-    } catch (error) {
-        console.error('Failed to initialize cart:', error);
-        updateCartUI(null);
+        const [retail, wholesale] = await Promise.all(cartModes.map((cartMode) => getCart(cartMode)));
+        if (version !== loadVersion) return;
+        updateCartUI(
+            mode === 'RETAIL' ? retail : wholesale,
+            mode,
+            getCartItemCount(retail) + getCartItemCount(wholesale),
+        );
+    } catch {
+        if (version !== loadVersion) return;
+        const status = document.querySelector('[data-mini-cart-status]');
+        if (status) status.textContent = 'دریافت سبد خرید انجام نشد.';
+        document.querySelector('[data-cart-items]')?.replaceChildren();
     }
-};
+}
 
-export const refreshCart = async () => {
-    await initializeCart();
-};
-
-if (typeof window !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', () => {
-        initializeCart();
-    });
-
-    window.addEventListener('storage', (e) => {
-        if (e.key === 'accessToken') {
-            initializeCart();
-        }
-    });
+export function initializeCart() {
+    onCartChange(() => void refreshCart());
+    void refreshCart();
 }
