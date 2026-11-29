@@ -1,4 +1,5 @@
-import { getCart, addToCart, removeFromCart, getCartItemCount, getCartTotal, formatPrice, type Cart, updateOrderShippingMethod } from '../lib/cart';
+import type { Address } from '../types/address';
+import { getCart, addToCart, removeFromCart, getCartItemCount, formatPrice, type Cart, updateOrderShippingMethod } from '../lib/cart';
 
 let currentCart: Cart | null = null;
 let selectedAddressId: string | null = null;
@@ -43,80 +44,49 @@ async function loadAddresses() {
     }
 
     if (data.myAddresses && data.myAddresses.length > 0) {
-      const shippingAddresses = data.myAddresses.filter((addr: any) => addr.type === 'SHIPPING');
+      const shippingAddresses = (data.myAddresses as Address[]).filter((addr) => addr.type === 'SHIPPING');
       if (shippingAddresses.length > 0) {
-        selectedAddressId = shippingAddresses[0].id;
-        displayAddress(shippingAddresses[0]);
+        const selected = shippingAddresses.find(({ id }) => id === selectedAddressId) ?? shippingAddresses[0];
+        selectedAddressId = selected.id;
+        displayAddress(selected);
       }
       
-      renderAddressList(data.myAddresses);
+      renderAddressList(shippingAddresses);
     }
   } catch (error) {
     console.error('Error loading addresses:', error);
   }
 }
 
-function displayAddress(address: any) {
-  const addressDisplay = document.querySelector('[data-address-display]');
-  if (addressDisplay) {
-    addressDisplay.innerHTML = `
-      <div class="mb-4 flex justify-between gap-x-2 sm:mb-2">
-        <div class="line-clamp-1 text-sm text-text/95 xs:text-base">
-          <div class="flex gap-1">
-            <div class="flex min-w-fit">
-              <p>${address.state},</p>
-              <p>${address.city}</p>
-            </div>
-            <p>${address.street}</p>
-          </div>
-          <div class="flex gap-1">
-            <p>کد پستی ${address.zipCode}</p>
-          </div>
-        </div>
-      </div>
-    `;
-  }
+function addressText(address: Address) {
+  return [address.state, address.city, address.street, `کد پستی ${address.zipCode}`].join('، ');
 }
 
-function renderAddressList(addresses: any[]) {
-  const addressListContainer = document.querySelector('[data-address-list]');
-  if (!addressListContainer) return;
-
-  addressListContainer.innerHTML = addresses.map(addr => `
-    <div class="relative block rounded-lg border p-4 shadow hover:border-border/50 cursor-pointer ${addr.id === selectedAddressId ? 'border-primary' : ''}" data-address-select="${addr.id}">
-      <div class="mb-4 flex justify-between gap-x-2 sm:mb-2">
-        <div class="line-clamp-1 text-sm text-text/95 xs:text-base">
-          <div class="flex gap-1">
-            <div class="flex min-w-fit">
-              <p>${addr.state},</p>
-              <p>${addr.city}</p>
-            </div>
-            <p>${addr.street}</p>
-          </div>
-          <div class="flex gap-1">
-            <p>کد پستی ${addr.zipCode}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  `).join('');
-
-  attachAddressSelectionHandlers();
+function displayAddress(address: Address) {
+  const display = document.querySelector('[data-address-display]');
+  if (display) display.textContent = addressText(address);
+  const select = document.querySelector<HTMLButtonElement>('[data-select-shipping-address]');
+  if (select) select.disabled = false;
 }
 
-function attachAddressSelectionHandlers() {
-  const addressElements = document.querySelectorAll('[data-address-select]');
-  addressElements.forEach(el => {
-    el.addEventListener('click', () => {
-      const addressId = el.getAttribute('data-address-select');
-      if (addressId) {
-        selectedAddressId = addressId;
-        
-        addressElements.forEach(e => e.classList.remove('border-primary'));
-        el.classList.add('border-primary');
-      }
+function renderAddressList(addresses: Address[]) {
+  const list = document.querySelector('[data-address-list]');
+  if (!list) return;
+
+  const rows = addresses.map(address => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'block w-full rounded-lg border p-4 text-start shadow hover:border-border/50';
+    button.classList.toggle('border-primary', address.id === selectedAddressId);
+    button.textContent = addressText(address);
+    button.addEventListener('click', () => {
+      selectedAddressId = address.id;
+      displayAddress(address);
+      renderAddressList(addresses);
     });
+    return button;
   });
+  list.replaceChildren(...rows);
 }
 
 async function handleShippingMethodChange(orderId: string, method: string) {
@@ -182,7 +152,6 @@ const updateCheckoutUI = (cart: Cart | null) => {
     currentCart = cart;
 
     const itemCount = getCartItemCount(cart);
-    const total = getCartTotal(cart);
 
     const cartCountElements = document.querySelectorAll('[data-checkout-count]');
     cartCountElements.forEach(el => {
@@ -196,6 +165,9 @@ const updateCheckoutUI = (cart: Cart | null) => {
         if (cartListContainer) cartListContainer.classList.add('hidden');
         if (emptyCartContainer) emptyCartContainer.classList.remove('hidden');
         updateTotals(0, 0, 0);
+        for (const amount of document.querySelectorAll('[data-shipping-payable]')) {
+            amount.textContent = '—';
+        }
         return;
     }
 
@@ -272,7 +244,18 @@ const updateCheckoutUI = (cart: Cart | null) => {
     const discount = 0;
     const totalAmount = subtotal - discount;
 
+    const savedMethod = cart.shippingMethod;
+    if (savedMethod) {
+        const radio = document.querySelector<HTMLInputElement>(
+            `input[name="delivery"][value="delivery-${savedMethod === 'STANDARD' ? '1' : '2'}"]`
+        );
+        if (radio) radio.checked = true;
+    }
     updateTotals(subtotal, discount, totalAmount);
+    for (const amount of document.querySelectorAll<HTMLElement>('[data-shipping-payable]')) {
+        const shippingCost = Number(amount.dataset.shippingPayable);
+        amount.textContent = formatPrice(totalAmount + shippingCost);
+    }
 };
 
 const updateTotals = (subtotal: number, discount: number, total: number) => {
@@ -304,7 +287,7 @@ const updateTotals = (subtotal: number, discount: number, total: number) => {
 };
 
 const attachEventHandlers = () => {
-    const removeButtons = document.querySelectorAll('[data-remove-item]');
+    const removeButtons = document.querySelectorAll('[data-checkout-items] [data-remove-item]');
     removeButtons.forEach(button => {
         button.addEventListener('click', async (e) => {
             e.preventDefault();
@@ -364,7 +347,10 @@ const attachEventHandlers = () => {
         });
     });
 
-    const clearCartButton = document.querySelector('[data-clear-cart]');
+};
+
+const bindClearCart = () => {
+    const clearCartButton = document.querySelector<HTMLButtonElement>('[data-clear-cart]');
     if (clearCartButton) {
         clearCartButton.addEventListener('click', async (e) => {
             e.preventDefault();
@@ -375,6 +361,7 @@ const attachEventHandlers = () => {
                 return;
             }
 
+            clearCartButton.disabled = true;
             try {
                 for (const item of currentCart.orderItems) {
                     await removeFromCart(item.item.id);
@@ -384,6 +371,8 @@ const attachEventHandlers = () => {
             } catch (error) {
                 console.error('Failed to clear cart:', error);
                 showNotification('خطا در خالی کردن سبد خرید', 'error');
+            } finally {
+                clearCartButton.disabled = false;
             }
         });
     }
@@ -423,6 +412,7 @@ export const refreshCheckout = async () => {
 
 if (typeof window !== 'undefined') {
     document.addEventListener('DOMContentLoaded', () => {
+        bindClearCart();
         refreshCheckout();
         loadAddresses();
 

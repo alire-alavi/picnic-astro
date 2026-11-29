@@ -54,6 +54,7 @@ type CatalogSellingMode = {
 };
 
 export type ProductDetail = Product & {
+    productPrices?: { amount: string; currency: { code: string; isActive: boolean } | null }[] | null;
     catalog: {
         sellingModes: CatalogSellingMode[];
         deliveryConditions: {

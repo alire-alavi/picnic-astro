@@ -116,6 +116,10 @@ export const fetchProductBySlug = async (slug: string, token?: string): Promise<
                     url
                     altText
                 }
+                productPrices {
+                    amount
+                    currency { code isActive }
+                }
                 catalog {
                     sellingModes {
                         mode

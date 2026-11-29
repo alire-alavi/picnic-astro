@@ -86,7 +86,7 @@ const updateCartUI = (cart: Cart | null) => {
 };
 
 const attachRemoveHandlers = () => {
-    const removeButtons = document.querySelectorAll('[data-remove-item]');
+    const removeButtons = document.querySelectorAll('[data-cart-items] [data-remove-item]');
     removeButtons.forEach(button => {
         button.addEventListener('click', async (e) => {
             e.preventDefault();

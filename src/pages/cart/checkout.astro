@@ -1,9 +1,6 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import Navbar from "../../components/Navbar.astro";
-import { getCart } from "../../lib/cart";
-import { getAddresses } from "../../lib/address";
-import type { Product } from "../../types/product.d";
 import "../../styles/css/global.css";
 import "../../styles/css/dependencies/swiper.min.css";
 import "../../styles/css/fonts.css";
@@ -12,19 +9,7 @@ import "../../styles/css/base.css";
 import "../../styles/css/dependencies/nouislider.min.css";
 import "../../styles/css/reset.css";
 
-const cart = await getCart();
-const addresses = await getAddresses().catch(() => []);
-const shippingAddresses = addresses.filter(addr => addr.type === 'SHIPPING');
-const defaultAddress = shippingAddresses[0] || null;
-
-const itemCount =
-    cart?.orderItems.reduce((sum, item) => sum + item.quantity, 0) || 0;
-
-const subtotal = cart?.orderItems.reduce((sum, item) => 
-    sum + (parseFloat(item.price) * item.quantity), 0) || 0;
-const discount = 0;
 const shippingCost = 60000;
-const total = subtotal - discount + shippingCost;
 
 const formatPrice = (price: number) => {
     return new Intl.NumberFormat('fa-IR').format(price);
@@ -33,7 +18,7 @@ const formatPrice = (price: number) => {
 
 <Layout>
     <Navbar />
-    <main class="flex-grow bg-background pt-[106px]" data-order-id={cart?.id}>
+    <main class="flex-grow bg-background pt-[106px]">
         <div class="container pb-28 pt-6 lg:pb-10">
             <!--  Breadcrumb -->
             <div class="mb-2 rounded-lg bg-muted shadow lg:mb-6">
@@ -103,58 +88,19 @@ const formatPrice = (price: number) => {
                                     </button>
                                 </div>
                             </div>
-                            <div class="mb-6" data-address-display>
-                                {defaultAddress ? (
-                                <div
-                                    class="relative block rounded-lg border p-4 shadow hover:border-border/50"
+                            <div class="mb-6 flex items-center justify-between gap-3 rounded-lg border p-4">
+                                <p data-address-display>آدرسی ثبت نشده است. لطفا آدرس جدید اضافه کنید.</p>
+                                <button
+                                    type="button"
+                                    data-select-shipping-address
+                                    data-modal-target="address-select-modal"
+                                    data-modal-toggle="address-select-modal"
+                                    disabled
+                                    class="inline-flex h-10 items-center gap-1 rounded-md bg-primary/10 px-4 text-sm font-medium text-primary hover:bg-primary/20 disabled:opacity-50"
                                 >
-                                    <div
-                                        class="mb-4 flex justify-between gap-x-2 sm:mb-2"
-                                    >
-                                        <div
-                                            class="line-clamp-1 text-sm text-text/95 xs:text-base"
-                                        >
-                                            <div class="flex gap-1">
-                                                <div class="flex min-w-fit">
-                                                    <p>{defaultAddress.state},</p>
-                                                    <p>{defaultAddress.city}</p>
-                                                </div>
-                                                <p>{defaultAddress.street}</p>
-                                            </div>
-                                            <div class="flex gap-1">
-                                                <p>کد پستی {defaultAddress.zipCode}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div
-                                        class="flex items-center justify-between gap-x-2"
-                                    >
-                                        <p
-                                            class="line-clamp-1 text-sm text-text/60"
-                                        >
-                                            {defaultAddress.country}
-                                        </p>
-                                        <div class="flex justify-end">
-                                            <button
-                                                type="button"
-                                                data-modal-target="address-select-modal"
-                                                data-modal-toggle="address-select-modal"
-                                                class="inline-flex h-10 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-md bg-primary/10 px-4 py-3 text-sm font-medium text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-                                            >
-                                                <div
-                                                    class="i-material-symbols-location-on-outline-rounded size-6"
-                                                >
-                                                </div>
-                                                تغییر
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                                ) : (
-                                <div class="text-center py-4 text-text/60">
-                                    <p>آدرسی ثبت نشده است. لطفا آدرس جدید اضافه کنید.</p>
-                                </div>
-                                )}
+                                    <div class="i-material-symbols-location-on-outline-rounded size-6"></div>
+                                    تغییر
+                                </button>
                             </div>
                         </div>
                         <div>
@@ -180,7 +126,7 @@ const formatPrice = (price: number) => {
                                         value="delivery-1"
                                         id="delivery-1"
                                         class="peer hidden"
-                                        checked={cart?.shippingMethod === 'STANDARD'}
+
                                     />
 
                                     <label
@@ -220,7 +166,7 @@ const formatPrice = (price: number) => {
                                         value="delivery-2"
                                         id="delivery-2"
                                         class="peer hidden"
-                                        checked={cart?.shippingMethod === 'EXPRESS'}
+
                                     />
 
                                     <label
@@ -260,12 +206,12 @@ const formatPrice = (price: number) => {
                                 class="flex items-center justify-between gap-x-2 py-6"
                             >
                                 <div class="text-sm text-text/95 lg:text-base">
-                                    قیمت کالا ها ({itemCount})
+                                    قیمت کالا ها (<span data-checkout-count>۰</span>)
                                 </div>
                                 <div
                                     class="flex items-center gap-1 text-sm lg:text-base"
                                 >
-                                    <div class="font-bold">{formatPrice(subtotal)}</div>
+                                    <div class="font-bold" data-cart-subtotal>—</div>
                                     <div class="text-xs lg:text-sm">تومان</div>
                                 </div>
                             </div>
@@ -278,7 +224,7 @@ const formatPrice = (price: number) => {
                                 <div
                                     class="flex items-center gap-1 text-sm font-medium text-warning lg:text-base"
                                 >
-                                    <div class="font-bold">{formatPrice(discount)}</div>
+                                    <div class="font-bold" data-cart-discount>—</div>
                                     <div class="text-xs lg:text-sm">تومان</div>
                                 </div>
                             </div>
@@ -305,7 +251,7 @@ const formatPrice = (price: number) => {
                                 <div
                                     class="flex items-center gap-1 text-sm text-primary lg:text-base"
                                 >
-                                    <div class="font-bold">{formatPrice(total)}</div>
+                                    <div class="font-bold" data-shipping-payable={shippingCost}>—</div>
                                     <div class="text-xs lg:text-sm">تومان</div>
                                 </div>
                             </div>
@@ -328,7 +274,7 @@ const formatPrice = (price: number) => {
                                 href="/cart/payment"
                                 class="inline-flex h-10 w-full items-center justify-center gap-x-2 whitespace-nowrap rounded-md bg-primary-btn px-4 py-2 text-sm font-medium text-white ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
                             >
-                                ادامه | {formatPrice(total)}
+                                ادامه | <span data-shipping-payable={shippingCost}>—</span>
                                 <span class="text-xs"> تومان </span>
                             </a>
                         </div>
@@ -348,19 +294,6 @@ const formatPrice = (price: number) => {
                 </button>
             </div>
             <div data-address-list class="space-y-2 max-h-96 overflow-y-auto">
-                {shippingAddresses.map(addr => (
-                    <div class="relative block rounded-lg border p-4 shadow hover:border-border/50 cursor-pointer" data-address-select={addr.id}>
-                        <div class="mb-2">
-                            <div class="text-sm text-text/95">
-                                <div class="flex gap-1">
-                                    <p>{addr.state}, {addr.city}</p>
-                                </div>
-                                <p>{addr.street}</p>
-                                <p>کد پستی: {addr.zipCode}</p>
-                            </div>
-                        </div>
-                    </div>
-                ))}
             </div>
         </div>
     </div>
