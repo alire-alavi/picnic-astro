@@ -24,6 +24,8 @@ export interface CartItem {
 export interface Cart {
   id: string;
   orderStatus: string;
+  currencyCode: string | null;
+  itemsSubtotal: string;
   shippingMethod?: string;
   createdAt: string;
   updatedAt: string;
@@ -35,6 +37,8 @@ const GET_CART_QUERY = `
     orders(status: PENDING) {
       id
       orderStatus
+      currencyCode
+      itemsSubtotal
       shippingMethod
       createdAt
       updatedAt
@@ -66,6 +70,8 @@ const ADD_TO_CART_MUTATION = `
     addItemToCart(input: $input) {
       id
       orderStatus
+      currencyCode
+      itemsSubtotal
       createdAt
       updatedAt
       orderItems {
@@ -96,6 +102,8 @@ const REMOVE_FROM_CART_MUTATION = `
     removeItemFromCart(input: $input) {
       id
       orderStatus
+      currencyCode
+      itemsSubtotal
       createdAt
       updatedAt
       orderItems {
@@ -177,61 +185,13 @@ export const getCartItemCount = (cart: Cart | null): number => {
 };
 
 export const getCartTotal = (cart: Cart | null): number => {
-  if (!cart) return 0;
-  return cart.orderItems.reduce((total, item) => {
-    return total + (parseFloat(item.price) * item.quantity);
-  }, 0);
+  return Number(cart?.itemsSubtotal ?? 0);
 };
 
 export const formatPrice = (price: number): string => {
   return new Intl.NumberFormat('fa-IR').format(price);
 };
 
-const UPDATE_ORDER_MUTATION = `
-  mutation UpdateOrder($input: UpdateOrderInput!) {
-    updateOrder(input: $input) {
-      id
-      orderStatus
-      shippingMethod
-      createdAt
-      updatedAt
-      orderItems {
-        id
-        quantity
-        price
-        item {
-          id
-          name
-          slug
-          price
-          seo_title
-          thumbnail {
-            id
-            url
-            altText
-            sm
-            md
-          }
-        }
-      }
-    }
-  }
-`;
-
-export const updateOrderShippingMethod = async (orderId: string, shippingMethod: string): Promise<Cart | null> => {
-  const token = getAccessToken();
-  if (!token) {
-    throw new Error('Authentication required');
-  }
-
-  try {
-    const client = createClient(token);
-    const data = await client.request<{ updateOrder: Cart }>(UPDATE_ORDER_MUTATION, {
-      input: { orderId, shippingMethod }
-    });
-    return data.updateOrder;
-  } catch (error) {
-    console.error('Failed to update shipping method:', error);
-    throw error;
-  }
+export const currencyLabel = (code: string | null | undefined): string => {
+  return code === 'IRT' ? 'تومان' : code ?? '';
 };

@@ -1,3 +1,5 @@
+import type { DeliveryMarket } from "./delivery";
+
 export type Image = {
     id?: string,
     url: string,
@@ -59,6 +61,7 @@ export type ProductDetail = Product & {
         deliveryConditions: {
             shippingIncludedInPrice: boolean;
             destinationRequiredForQuote: boolean;
+            market: DeliveryMarket;
         };
     };
 };

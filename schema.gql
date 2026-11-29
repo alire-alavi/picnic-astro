@@ -2,6 +2,47 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+type DeliveryOption {
+  method: DeliveryMethod!
+  charge: DeliveryCharge!
+  amount: String
+  minimumDays: Int
+  maximumDays: Int
+  pickupAddress: String
+}
+
+enum DeliveryMethod {
+  SNAPP
+  PICKUP
+  IRAN_POST
+}
+
+enum DeliveryCharge {
+  PAY_CARRIER
+  FREE
+  ADD_TO_ORDER
+}
+
+type DeliveryMarket {
+  countryCode: String!
+  city: String!
+  currencyCode: String!
+  options: [DeliveryOption!]!
+}
+
+type SavedOrderDelivery {
+  orderId: ID!
+  addressId: ID
+  method: DeliveryMethod!
+  currencyCode: String!
+  shippingAmount: String
+  subtotal: String!
+  total: String!
+  minimumDays: Int
+  maximumDays: Int
+  destination: String!
+}
+
 type Image {
   id: ID!
   url: String!
@@ -102,6 +143,7 @@ enum PurchasePolicy {
 type CatalogDeliveryConditions {
   shippingIncludedInPrice: Boolean!
   destinationRequiredForQuote: Boolean!
+  market: DeliveryMarket!
 }
 
 type ProductCatalog {
@@ -178,6 +220,8 @@ type Order {
   shippingMethod: UpdateShippingMethod
   channelId: String
   channel: Channel
+  currencyCode: String
+  itemsSubtotal: String!
   orderItems: [OrderItem!]!
   updatedAt: String!
   createdAt: String!
@@ -274,12 +318,20 @@ type Query {
 
   """Get a specific address by ID (must belong to authenticated user)"""
   address(id: String!): Address!
+  deliveryMarket: DeliveryMarket!
+  deliveryQuote(destination: DeliveryDestinationInput!, currencyCode: String!): DeliveryMarket!
+  orderDelivery(orderId: ID!): SavedOrderDelivery
 }
 
 input ProductsFilterInput {
   priceLte: Float
   priceGte: Float
   category: String
+}
+
+input DeliveryDestinationInput {
+  country: String!
+  city: String!
 }
 
 type Mutation {
@@ -323,6 +375,7 @@ type Mutation {
 
   """Delete an address (must belong to authenticated user)"""
   deleteAddress(id: String!): Address!
+  setOrderDelivery(input: SetOrderDeliveryInput!): SavedOrderDelivery!
 }
 
 input CreateProductInput {
@@ -464,4 +517,11 @@ input UpdateAddressInput {
   state: String
   zipCode: String
   country: String
+}
+
+input SetOrderDeliveryInput {
+  orderId: ID!
+  addressId: ID
+  currencyCode: String!
+  method: DeliveryMethod!
 }

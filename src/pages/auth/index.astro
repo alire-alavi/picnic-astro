@@ -273,6 +273,7 @@ import Auth from "../../layouts/Auth.astro";
         </div>
     </div>
     <script>
+        import { apiUrl } from "../../lib/graphql";
         const authForm = document.getElementById(
             "auth-form",
         ) as HTMLFormElement;
@@ -350,7 +351,7 @@ import Auth from "../../layouts/Auth.astro";
 
                 try {
                     const response = await fetch(
-                        "http://localhost:3000/users/initiate",
+                        apiUrl("/users/initiate"),
                         {
                             method: "POST",
                             headers: {

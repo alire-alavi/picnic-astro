@@ -1,5 +1,6 @@
 ---
 import AddToCartButton from "./AddToCartButton.astro";
+import { deliveryCharge, deliveryEstimate, deliveryLabels } from "../../lib/delivery";
 import type { CatalogPrice, ProductDetail } from "../../types/product";
 
 interface Props {
@@ -90,8 +91,21 @@ const currencyLabel = (price: CatalogPrice) =>
         <div>
             {!deliveryConditions.shippingIncludedInPrice && <p>هزینهٔ ارسال جداست.</p>}
             {deliveryConditions.destinationRequiredForQuote && (
-                <p>برآورد هزینه و زمان ارسال به مقصد سفارش بستگی دارد.</p>
+                <p>گزینه‌های ارسال پس از انتخاب مقصد در مرحلهٔ خرید بررسی می‌شوند.</p>
             )}
+            <p>محدودهٔ ارسال: {deliveryConditions.market.city}</p>
+            <ul class="mt-2 space-y-2">
+                {deliveryConditions.market.options.map((option) => {
+                    const estimate = deliveryEstimate(option);
+                    return (
+                        <li>
+                            <strong>{deliveryLabels[option.method]}</strong>
+                            <p>{deliveryCharge(option, deliveryConditions.market.currencyCode)}{estimate && ` · ${estimate}`}</p>
+                            {option.pickupAddress && <p>{option.pickupAddress}</p>}
+                        </li>
+                    );
+                })}
+            </ul>
         </div>
     </div>
 

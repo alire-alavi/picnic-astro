@@ -669,7 +669,7 @@ try {
               <div class="flex justify-between px-5 py-4">
                 <div data-cart-count>0 مورد</div>
                 <a
-                  href="./checkout-cart.html"
+                  href="/cart"
                   class="flex items-center text-primary duration-200 hover:text-primary/80"
                 >
                   <p>مشاهده سبد خرید</p>
@@ -688,13 +688,12 @@ try {
               <!-- footer -->
               <div class="flex items-center justify-between border-t p-5">
                 <div class="flex flex-col items-center">
-                  <p class="text-text/60">مبلغ قابل پرداخت</p>
+                  <p class="text-text/60">جمع کالاها</p>
                   <div
-                    data-cart-total
                     class="flex items-center gap-x-1 text-primary"
                   >
-                    <p class="text-lg font-bold">0</p>
-                    <p class="text-sm">تومان</p>
+                    <p class="text-lg font-bold" data-mini-cart-amount>0</p>
+                    <p class="text-sm" data-mini-cart-currency></p>
                   </div>
                 </div>
                 <a href="/cart">

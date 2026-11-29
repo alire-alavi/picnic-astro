@@ -118,7 +118,7 @@ const itemCount =
                                     <div class="font-bold" data-cart-subtotal>
                                         0
                                     </div>
-                                    <div class="text-xs lg:text-sm">تومان</div>
+                                    <div class="text-xs lg:text-sm" data-cart-currency></div>
                                 </div>
                             </div>
                             <div
@@ -133,14 +133,14 @@ const itemCount =
                                     <div class="font-bold" data-cart-discount>
                                         0
                                     </div>
-                                    <div class="text-xs lg:text-sm">تومان</div>
+                                    <div class="text-xs lg:text-sm" data-cart-currency></div>
                                 </div>
                             </div>
                             <div
                                 class="flex items-center justify-between gap-x-2 py-6"
                             >
                                 <div class="text-sm text-text/95 lg:text-base">
-                                    مبلغ قابل پرداخت
+                                    جمع کالاها
                                 </div>
                                 <div
                                     class="flex items-center gap-1 text-sm text-primary lg:text-base"
@@ -148,13 +148,13 @@ const itemCount =
                                     <div class="font-bold" data-cart-total>
                                         0
                                     </div>
-                                    <div class="text-xs lg:text-sm">تومان</div>
+                                    <div class="text-xs lg:text-sm" data-cart-currency></div>
                                 </div>
                             </div>
                         </div>
                         <div>
                             <a
-                                href="/checkout/shipping"
+                                href="/cart/checkout"
                                 data-checkout-button
                                 class="inline-flex h-11 w-full items-center justify-center gap-x-2 whitespace-nowrap rounded-md bg-primary-btn px-8 text-sm font-medium text-white ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
                             >
@@ -168,12 +168,12 @@ const itemCount =
                     >
                         <div>
                             <a
-                                href="/checkout/shipping"
+                                href="/cart/checkout"
                                 data-checkout-button
                                 class="inline-flex h-10 w-full items-center justify-center gap-x-2 whitespace-nowrap rounded-md bg-primary-btn px-4 py-2 text-sm font-medium text-white ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
                             >
                                 ادامه | <span data-cart-total>0</span>
-                                <span class="text-xs"> تومان </span>
+                                <span class="text-xs" data-cart-currency></span>
                             </a>
                         </div>
                     </div>

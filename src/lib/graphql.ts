@@ -2,8 +2,12 @@ import { GraphQLClient } from 'graphql-request';
 import type { Product, ProductDetail, ProductsResponse, ProductsFilterInput } from '../types/product';
 import type { Category } from '../types/category';
 
+const graphqlEndpoint = import.meta.env.PUBLIC_GRAPHQL_URL ?? 'http://localhost:3000/graphql';
+
+export const apiUrl = (path: string) => new URL(path, graphqlEndpoint);
+
 export const createClient = (token?: string) => {
-    return new GraphQLClient(import.meta.env.PUBLIC_GRAPHQL_URL, {
+    return new GraphQLClient(graphqlEndpoint, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
 };
@@ -140,6 +144,10 @@ export const fetchProductBySlug = async (slug: string, token?: string): Promise<
                     deliveryConditions {
                         shippingIncludedInPrice
                         destinationRequiredForQuote
+                        market {
+                            countryCode city currencyCode
+                            options { method charge amount minimumDays maximumDays pickupAddress }
+                        }
                     }
                 }
                 createdAt
