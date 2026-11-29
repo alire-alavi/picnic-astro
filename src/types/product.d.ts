@@ -1,3 +1,5 @@
+import type { DeliveryMarket } from "./delivery";
+
 export type Image = {
     id?: string,
     url: string,
@@ -54,11 +56,13 @@ type CatalogSellingMode = {
 };
 
 export type ProductDetail = Product & {
+    productPrices?: { amount: string; currency: { code: string; isActive: boolean } | null }[] | null;
     catalog: {
         sellingModes: CatalogSellingMode[];
         deliveryConditions: {
             shippingIncludedInPrice: boolean;
             destinationRequiredForQuote: boolean;
+            market: DeliveryMarket;
         };
     };
 };

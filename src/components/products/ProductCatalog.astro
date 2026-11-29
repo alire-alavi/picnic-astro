@@ -1,5 +1,6 @@
 ---
 import AddToCartButton from "./AddToCartButton.astro";
+import { deliveryCharge, deliveryEstimate, deliveryLabels } from "../../lib/delivery";
 import type { CatalogPrice, ProductDetail } from "../../types/product";
 
 interface Props {
@@ -10,13 +11,21 @@ const { product } = Astro.props;
 const { sellingModes, deliveryConditions } = product.catalog;
 const retail = sellingModes.find(({ mode }) => mode === "RETAIL");
 const retailVariant = retail?.variants[0];
+const retailPrice = retailVariant?.prices.find(({ currencyCode }) => currencyCode === "IRT");
+const productPrices = product.productPrices ?? [];
+const cartPrice = productPrices.length
+    ? productPrices.find(({ currency }) => currency?.code === "IRT" && currency.isActive)?.amount
+    : product.price;
+const requireRetailStock = import.meta.env.PUBLIC_REQUIRE_RETAIL_STOCK === "true";
 const legacyCartAvailable =
     retail?.purchasePolicy === "INSTANT" &&
     retail.variants.length === 1 &&
-    retailVariant?.available &&
-    retailVariant.prices.length === 1 &&
-    retailVariant.prices[0].currencyCode === "IRT" &&
-    retailVariant.prices[0].amount === product.price;
+    (!requireRetailStock || retailVariant?.available) &&
+    retailPrice !== undefined &&
+    retailPrice.amount === cartPrice;
+
+const isAvailable = (variant: { id: string; available: boolean }) =>
+    variant.available || (legacyCartAvailable && variant.id === retailVariant?.id);
 
 const numberFormat = new Intl.NumberFormat("fa-IR");
 const priceFormat = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 30 });
@@ -50,8 +59,8 @@ const currencyLabel = (price: CatalogPrice) =>
                 {variants.map((variant) => (
                     <li class="space-y-2 rounded-lg bg-background p-3 text-sm">
                         <h4 class="font-medium">{variant.name}</h4>
-                        <p class={variant.available ? "text-success" : "text-text/60"}>
-                            {variant.available ? "قابل سفارش" : "در حال حاضر قابل سفارش نیست"}
+                        <p class={isAvailable(variant) ? "text-success" : "text-text/60"}>
+                            {isAvailable(variant) ? "قابل سفارش" : "در حال حاضر قابل سفارش نیست"}
                         </p>
                         {variant.packContents.length > 0 && (
                             <ul class="list-inside list-disc text-text/80" aria-label="محتویات بسته">
@@ -90,8 +99,21 @@ const currencyLabel = (price: CatalogPrice) =>
         <div>
             {!deliveryConditions.shippingIncludedInPrice && <p>هزینهٔ ارسال جداست.</p>}
             {deliveryConditions.destinationRequiredForQuote && (
-                <p>برآورد هزینه و زمان ارسال به مقصد سفارش بستگی دارد.</p>
+                <p>گزینه‌های ارسال پس از انتخاب مقصد در مرحلهٔ خرید بررسی می‌شوند.</p>
             )}
+            <p>محدودهٔ ارسال: {deliveryConditions.market.city}</p>
+            <ul class="mt-2 space-y-2">
+                {deliveryConditions.market.options.map((option) => {
+                    const estimate = deliveryEstimate(option);
+                    return (
+                        <li>
+                            <strong>{deliveryLabels[option.method]}</strong>
+                            <p>{deliveryCharge(option, deliveryConditions.market.currencyCode)}{estimate && ` · ${estimate}`}</p>
+                            {option.pickupAddress && <p>{option.pickupAddress}</p>}
+                        </li>
+                    );
+                })}
+            </ul>
         </div>
     </div>
 
@@ -99,7 +121,7 @@ const currencyLabel = (price: CatalogPrice) =>
         <AddToCartButton
             productId={product.id}
             productName={product.name}
-            productPrice={product.price}
+            productPrice={retailPrice.amount}
         />
     )}
 </section>

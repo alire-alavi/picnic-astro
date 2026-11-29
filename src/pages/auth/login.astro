@@ -1,7 +1,5 @@
 ---
 import Auth from "../../layouts/Auth.astro";
-import { createClient } from "../../lib/graphql";
-let error = "";
 ---
 
 <Auth title="ورود با کلمه عبور">
@@ -274,6 +272,7 @@ let error = "";
         </div>
     </div>
     <script>
+        import { apiUrl } from "../../lib/graphql";
         const form = document.getElementById("login-form") as HTMLFormElement;
         const errorMessage = document.getElementById("error-message");
 
@@ -319,7 +318,7 @@ let error = "";
 
                 try {
                     const response = await fetch(
-                        "http://localhost:3000/auth/login",
+                        apiUrl("/auth/login"),
                         {
                             method: "POST",
                             headers: {

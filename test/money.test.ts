@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { addAmounts, formatPrice } from '../src/lib/money.ts';
+
+test('adds a delivery rate to a subtotal at the maximum stored decimal scale', () => {
+  assert.equal(
+    addAmounts('9007199254740993.100000000000000000000000000001', '0.2'),
+    '9007199254740993.300000000000000000000000000001',
+  );
+  assert.equal(addAmounts('0.8', '0.2'), '1');
+});
+
+test('formats every digit of a fixed decimal amount for the checkout', () => {
+  assert.equal(
+    formatPrice('9007199254740993.300000000000000000000000000001'),
+    '۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳٫۳۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۰۱',
+  );
+});

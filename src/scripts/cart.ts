@@ -1,4 +1,4 @@
-import { getCart, getCartItemCount, getCartTotal, formatPrice, removeFromCart, type Cart } from '../lib/cart';
+import { currencyLabel, getCart, getCartItemCount, getCartTotal, formatPrice, removeFromCart, type Cart } from '../lib/cart';
 
 let currentCart: Cart | null = null;
 
@@ -22,12 +22,13 @@ const updateCartUI = (cart: Cart | null) => {
         el.textContent = `${itemCount} مورد`;
     });
 
-    const totalElements = document.querySelectorAll('[data-cart-total]');
+    const totalElements = document.querySelectorAll('[data-mini-cart-amount]');
     totalElements.forEach(el => {
-        el.innerHTML = `
-            <span class="text-lg font-bold">${formatPrice(total)}</span>
-            <span class="text-sm">تومان</span>
-        `;
+        el.textContent = formatPrice(total);
+    });
+    const currency = currencyLabel(cart?.currencyCode);
+    document.querySelectorAll('[data-mini-cart-currency]').forEach(el => {
+        el.textContent = currency;
     });
 
     const cartItemsContainer = document.querySelector('[data-cart-items]');
@@ -71,14 +72,17 @@ const updateCartUI = (cart: Cart | null) => {
                                     <span class="font-bold">${item.quantity}</span>
                                 </div>
                                 <div class="flex items-center gap-1 text-primary">
-                                    <span class="font-bold">${formatPrice(parseFloat(item.price))}</span>
-                                    <span class="text-xs">تومان</span>
+                                    <span class="font-bold">${formatPrice(item.lineTotal)}</span>
+                                    <span class="text-xs" data-mini-cart-currency></span>
                                 </div>
                             </div>
                         </div>
                     </li>
                 `;
             }).join('');
+            cartItemsContainer.querySelectorAll('[data-mini-cart-currency]').forEach(el => {
+                el.textContent = currency;
+            });
 
             attachRemoveHandlers();
         }
@@ -86,7 +90,7 @@ const updateCartUI = (cart: Cart | null) => {
 };
 
 const attachRemoveHandlers = () => {
-    const removeButtons = document.querySelectorAll('[data-remove-item]');
+    const removeButtons = document.querySelectorAll('[data-cart-items] [data-remove-item]');
     removeButtons.forEach(button => {
         button.addEventListener('click', async (e) => {
             e.preventDefault();
